@@ -1,4 +1,5 @@
 // One funny confession: regifting a Christmas present, in a single line.
+// The joke is the evidence: the taped card underneath names the original giver.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -16,6 +17,7 @@ function validate(line: string): void {
   if (!/^[\x20-\x7e]+$/.test(line)) fail("line must be plain ASCII");
   if (!/\bregifted\b/.test(line)) fail("confession must say it was regifted");
   if (!line.includes("Christmas")) fail("confession must be about Christmas");
+  if (!line.includes("candle")) fail("confession must name the present");
   // Beats in order: the swap first, then the evidence that gives it away.
   const beats = ["regifted", "to my mom", "forgetting", "love Auntie"];
   let cursor = -1;
