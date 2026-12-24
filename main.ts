@@ -1,44 +1,41 @@
-// One funny confession: regifting a Christmas present, in a single line.
-// The joke is the evidence: the taped card underneath names the original giver.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// A confession that fits in one breath: the present was recycled,
+// and the card taped to the bottom is the witness that gives her away.
+import { mkdirSync as ensureFolder, readFileSync as readBack, writeFileSync as saveText } from "node:fs";
+import { join as joinPath } from "node:path";
 
-const LINE =
+const confession =
   "I regifted my aunt's scented candle to my mom, forgetting the card taped underneath still read, 'Merry Christmas, love Auntie.'";
 
-function fail(message: string): never {
-  throw new Error(message);
+function reject(reason: string): never {
+  throw new Error(`entry rejected: ${reason}`);
 }
 
-function validate(line: string): void {
-  if (line.length === 0) fail("line is empty");
-  if (line !== line.trim()) fail("line has leading or trailing whitespace");
-  if (/[\r\n]/.test(line)) fail("line must be a single line");
-  if (!/^[\x20-\x7e]+$/.test(line)) fail("line must be plain ASCII");
-  if (!/\bregifted\b/.test(line)) fail("confession must say it was regifted");
-  if (!line.includes("Christmas")) fail("confession must be about Christmas");
-  if (!line.includes("candle")) fail("confession must name the present");
-  // Beats in order: the swap first, then the evidence that gives it away.
-  const beats = ["regifted", "to my mom", "forgetting", "love Auntie"];
-  let cursor = -1;
-  for (const beat of beats) {
-    const at = line.indexOf(beat);
-    if (at === -1) fail(`missing required beat: ${beat}`);
-    if (at <= cursor) fail(`beat out of order: ${beat}`);
-    cursor = at;
+function inspect(candidate: string): void {
+  const problems: string[] = [];
+  if (candidate.trim() !== candidate) problems.push("stray outer whitespace");
+  if (candidate.includes("\n") || candidate.includes("\r")) problems.push("more than one line");
+  if ([...candidate].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) > 126)) {
+    problems.push("non-printable or non-ASCII character");
   }
-}
-
-function main(): void {
-  validate(LINE);
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "./out";
-  mkdirSync(outDir, { recursive: true });
-  const target = join(outDir, "entry.txt");
-  writeFileSync(target, LINE + "\n", "utf8");
-  if (readFileSync(target, "utf8") !== LINE + "\n") {
-    fail("entry.txt does not match the line");
+  const requiredFragments = ["regifted", "scented candle", "to my mom", "card taped underneath", "Merry Christmas", "love Auntie"];
+  let searchFrom = 0;
+  for (const fragment of requiredFragments) {
+    const foundAt = candidate.indexOf(fragment, searchFrom);
+    if (foundAt < 0) problems.push(`fragment missing or misordered: ${fragment}`);
+    else searchFrom = foundAt + fragment.length;
   }
-  console.log(LINE);
+  if (problems.length > 0) reject(problems.join("; "));
 }
 
-main();
+function publish(): void {
+  inspect(confession);
+  const destinationFolder = process.env.MAKEFUN_OUTPUT_DIR ?? "./out";
+  ensureFolder(destinationFolder, { recursive: true });
+  const destinationFile = joinPath(destinationFolder, "entry.txt");
+  saveText(destinationFile, confession + "\n", "utf8");
+  const roundTrip = readBack(destinationFile, "utf8");
+  if (roundTrip !== confession + "\n") reject("saved entry differs from the confession");
+  process.stdout.write(confession + "\n");
+}
+
+publish();
